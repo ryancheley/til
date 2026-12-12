@@ -24,22 +24,17 @@ jobs:
       uses: actions/setup-python@v7.1.0
       with:
         python-version: 3.12
-    - uses: actions/cache@v6.1.0
-      name: Configure pip caching
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
       with:
-        path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
-        restore-keys: |
-          ${{ runner.os }}-pip-
+        enable-cache: true
     - name: Install Python dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
+      run: uv sync --locked
     - name: Build database
-      run: python build_database.py
+      run: uv run python build_database.py
     - name: Update README
       run: |-
-        python update_readme.py --rewrite
+        uv run python update_readme.py --rewrite
         cat README.md
     - name: Commit and push if changed
       run: |-
