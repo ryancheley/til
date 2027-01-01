@@ -748,3 +748,20 @@ jobs:
         persist-credentials: false
     - run: gh extension install github/gh-actions-lock --pin v0.4.1
     - run: gh actions-lock --verify
+
+  # Merges Dependabot PRs only after the jobs above pass. A ruleset can't
+  # require checks here: README-bot pushes to main directly, and personal
+  # repos can't let GitHub Actions bypass rulesets.
+  automerge:
+    runs-on: ubuntu-latest
+    needs: [build-timeline, lockfile]
+    permissions:
+      contents: write
+      pull-requests: write
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    steps:
+    - name: Merge Dependabot PR
+      run: gh pr merge --squash "$PR_URL"
+      env:
+        PR_URL: ${{ github.event.pull_request.html_url }}
+        GH_TOKEN: ${{ github.token }}
